@@ -1,4 +1,3 @@
-
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--font-sans)}
@@ -19,20 +18,32 @@ body{font-family:var(--font-sans)}
 .filter-btn.active{background:#f8f800;color:#1a3aaa;border-color:#f8f800;font-weight:500}
 .gen-select{padding:5px 8px;border-radius:var(--radius);border:none;background:rgba(255,255,255,0.15);color:#fff;font-size:12px;cursor:pointer}
 .gen-select option{color:#000}
+.export-btn{padding:5px 14px;border-radius:20px;border:1.5px solid #f8f800;background:#f8f800;color:#1a3aaa;font-size:12px;cursor:pointer;font-weight:500;margin-left:auto}
+.export-btn:hover{background:#ffe000}
+.import-btn{padding:5px 14px;border-radius:20px;border:1.5px solid rgba(255,255,255,0.6);background:transparent;color:#fff;font-size:12px;cursor:pointer}
+.import-btn:hover{background:rgba(255,255,255,0.1)}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:1000;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:12px;padding:24px;width:90%;max-width:500px;max-height:80vh;overflow-y:auto}
+.modal h2{font-size:16px;font-weight:500;margin-bottom:12px;color:#2a52be}
+.modal textarea{width:100%;height:120px;border:1px solid #ddd;border-radius:8px;padding:10px;font-size:12px;font-family:monospace;resize:vertical}
+.modal-btns{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+.modal-btns button{padding:7px 16px;border-radius:8px;border:none;cursor:pointer;font-size:13px}
+.btn-copy{background:#2a52be;color:#fff}
+.btn-close{background:#eee;color:#333}
+.btn-import{background:#4caf50;color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:4px;padding:10px;background:#f8f800}
 .poke-card{background:#fff;border-radius:8px;padding:6px 4px;text-align:center;cursor:pointer;transition:all 0.15s;border:2px solid transparent;position:relative;user-select:none}
 .poke-card:hover{transform:scale(1.05);border-color:#2a52be}
 .poke-card.caught{background:#e8f5e9;border-color:#4caf50}
 .poke-card.caught .poke-num{color:#2e7d32}
 .poke-card img{width:56px;height:56px;image-rendering:pixelated;display:block;margin:0 auto}
-.poke-card .poke-num{font-size:10px;color:var(--text-muted);font-weight:500}
-.poke-card .poke-name{font-size:10px;color:var(--text-primary);font-weight:500;line-height:1.2;margin-top:2px}
+.poke-card .poke-num{font-size:10px;color:#888;font-weight:500}
+.poke-card .poke-name{font-size:10px;color:#212121;font-weight:500;line-height:1.2;margin-top:2px}
 .poke-card .check{position:absolute;top:3px;right:4px;font-size:14px;color:#4caf50;display:none}
 .poke-card.caught .check{display:block}
-.poke-card .img-placeholder{width:56px;height:56px;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:22px}
 .empty{text-align:center;padding:40px;color:#2a52be;font-size:15px;grid-column:1/-1}
 .reset-btn{padding:5px 12px;border-radius:20px;border:1.5px solid rgba(255,255,255,0.4);background:transparent;color:#fff;font-size:12px;cursor:pointer}
-.reset-btn:hover{background:rgba(255,0,0,0.3)}
 </style>
 
 <div id="app">
@@ -42,14 +53,11 @@ body{font-family:var(--font-sans)}
     <path d="M2 50 Q2 2 50 2 Q98 2 98 50" fill="#e53935"/>
     <rect x="2" y="46" width="96" height="8" fill="#222"/>
     <circle cx="50" cy="50" r="12" fill="#fff" stroke="#222" stroke-width="4"/>
-    <circle cx="50" cy="50" r="6" fill="#fff"/>
   </svg>
   <h1>Pokédex Tracker FR</h1>
   <div class="stats">
-    <div class="stat">Capturés : <span id="caught-count">0</span> / <span id="total-count">721</span></div>
-    <div>
-      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
-    </div>
+    <div class="stat">Capturés : <span id="caught-count">0</span> / 721</div>
+    <div><div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div></div>
     <div class="stat"><span id="pct">0</span>%</div>
     <button class="reset-btn" onclick="resetAll()">Réinitialiser</button>
   </div>
@@ -61,103 +69,119 @@ body{font-family:var(--font-sans)}
   <button class="filter-btn" onclick="setFilter('missing',this)">Manquants</button>
   <select class="gen-select" id="gen-select" onchange="renderGrid()">
     <option value="0">Toutes les générations</option>
-    <option value="1">Gén. 1 (1–151)</option>
-    <option value="2">Gén. 2 (152–251)</option>
-    <option value="3">Gén. 3 (252–386)</option>
-    <option value="4">Gén. 4 (387–493)</option>
-    <option value="5">Gén. 5 (494–649)</option>
-    <option value="6">Gén. 6 (650–721)</option>
+    <option value="1">Gén. 1 (1-151)</option>
+    <option value="2">Gén. 2 (152-251)</option>
+    <option value="3">Gén. 3 (252-386)</option>
+    <option value="4">Gén. 4 (387-493)</option>
+    <option value="5">Gén. 5 (494-649)</option>
+    <option value="6">Gén. 6 (650-721)</option>
   </select>
+  <button class="export-btn" onclick="openExport()">⬆ Exporter ma progression</button>
+  <button class="import-btn" onclick="openImport()">⬇ Importer</button>
 </div>
 <div class="grid" id="grid"></div>
 </div>
 
+<div class="modal-overlay" id="export-modal">
+  <div class="modal">
+    <h2>Exporter ta progression</h2>
+    <p style="font-size:13px;color:#555;margin-bottom:10px">Copie ce code et colle-le à Claude pour qu'il analyse tes Pokémon manquants !</p>
+    <textarea id="export-text" readonly></textarea>
+    <div class="modal-btns">
+      <button class="btn-copy" onclick="copyExport()">Copier le code</button>
+      <button class="btn-close" onclick="closeModals()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="import-modal">
+  <div class="modal">
+    <h2>Importer une progression</h2>
+    <p style="font-size:13px;color:#555;margin-bottom:10px">Colle un code exporté précédemment pour restaurer ta progression.</p>
+    <textarea id="import-text" placeholder="Colle ton code ici..."></textarea>
+    <div class="modal-btns">
+      <button class="btn-import" onclick="doImport()">Importer</button>
+      <button class="btn-close" onclick="closeModals()">Annuler</button>
+    </div>
+  </div>
+</div>
+
 <script>
-const FR_NAMES = {
-1:"Bulbizarre",2:"Herbizarre",3:"Florizarre",4:"Salamèche",5:"Reptincel",6:"Dracaufeu",7:"Carapuce",8:"Carabaffe",9:"Tortank",10:"Chenipan",11:"Chrysacier",12:"Papilusion",13:"Aspicot",14:"Coconfort",15:"Dardargnan",16:"Roucool",17:"Roucoups",18:"Roucarnage",19:"Rattata",20:"Rattatac",21:"Piafabec",22:"Rapasdepic",23:"Abo",24:"Arbok",25:"Pikachu",26:"Raichu",27:"Sabelette",28:"Sablaireau",29:"Nidoran♀",30:"Nidorina",31:"Nidoqueen",32:"Nidoran♂",33:"Nidorino",34:"Nidoking",35:"Mélofée",36:"Méloféli",37:"Goupix",38:"Feunard",39:"Rondoudou",40:"Grodoudou",41:"Nosferapti",42:"Nosferalto",43:"Mystherbe",44:"Ortide",45:"Rafflesia",46:"Paras",47:"Parasect",48:"Mimitoss",49:"Aéromite",50:"Taupiqueur",51:"Triopikeur",52:"Miaouss",53:"Persian",54:"Psykokwak",55:"Akwakwak",56:"Férosinge",57:"Colossinge",58:"Caninos",59:"Arcanin",60:"Têtarte",61:"Tarpaud",62:"Tartard",63:"Abra",64:"Kadabra",65:"Alakazam",66:"Machoc",67:"Machopeur",68:"Mackogneur",69:"Chétiflor",70:"Boustiflor",71:"Empiflor",72:"Tentacool",73:"Tentacruel",74:"Racaillou",75:"Gravalanch",76:"Grolem",77:"Ponyta",78:"Galopa",79:"Ramoloss",80:"Flagadoss",81:"Magnéti",82:"Magnéton",83:"Canarticho",84:"Doduo",85:"Dodrio",86:"Otaria",87:"Lamantine",88:"Tadmorv",89:"Grotadmorv",90:"Kokiyas",91:"Crustabri",92:"Fantominus",93:"Spectrum",94:"Ectoplasma",95:"Onix",96:"Soporifik",97:"Hypnomade",98:"Krabby",99:"Krabboss",100:"Voltorbe",101:"Électrode",102:"Noeunoeuf",103:"Noadkoko",104:"Osselait",105:"Ossatueur",106:"Kicklee",107:"Tygnon",108:"Excelangue",109:"Smogogo",110:"Smogodard",111:"Rhinocorne",112:"Rhinoféros",113:"Leveinard",114:"Saquedeneu",115:"Kangourex",116:"Hypotrempe",117:"Hypocéan",118:"Poissirène",119:"Poissoroy",120:"Stari",121:"Staross",122:"M. Mime",123:"Insécateur",124:"Lippoutou",125:"Électabuzz",126:"Magmar",127:"Scarabrute",128:"Tauros",129:"Magicarpe",130:"Léviator",131:"Lokhlass",132:"Métamorph",133:"Évoli",134:"Aquali",135:"Voltali",136:"Pyroli",137:"Porygon",138:"Amonita",139:"Amonistar",140:"Kabuto",141:"Kabutops",142:"Ptéra",143:"Ronflex",144:"Artikodin",145:"Électhor",146:"Sulfura",147:"Minidraco",148:"Draco",149:"Dracolosse",150:"Mewtwo",151:"Mew",
-152:"Germignon",153:"Macronium",154:"Méganium",155:"Héricendre",156:"Feurisson",157:"Typhlosion",158:"Kaiminus",159:"Crocrodil",160:"Aligatueur",161:"Fouinette",162:"Fouinar",163:"Hoothoot",164:"Noarfang",165:"Coxy",166:"Coxyclaque",167:"Arachno",168:"Migalos",169:"Nostenfer",170:"Loupio",171:"Lanturn",172:"Pichu",173:"Mélo",174:"Toudoudou",175:"Togepi",176:"Togetic",177:"Natu",178:"Xatu",179:"Wattouat",180:"Lainergie",181:"Pharamp",182:"Joliflor",183:"Marill",184:"Azumarill",185:"Simularbre",186:"Tarpaud",187:"Granivol",188:"Floravol",189:"Cotovol",190:"Capumain",191:"Tournegrin",192:"Heliatronc",193:"Yanma",194:"Axoloto",195:"Maraiste",196:"Mentali",197:"Noctali",198:"Cornèbre",199:"Roigada",200:"Feuforêve",201:"Zarbi",202:"Qulbutoké",203:"Girafarig",204:"Pomdepik",205:"Foretress",206:"Insolourdo",207:"Scorplane",208:"Steelix",209:"Snubbull",210:"Granbull",211:"Qwilfish",212:"Cizayox",213:"Caratroc",214:"Scarhino",215:"Farfuret",216:"Teddiursa",217:"Ursaring",218:"Limagma",219:"Magcargot",220:"Marcacrin",221:"Cochignon",222:"Corayon",223:"Rémora",224:"Octillery",225:"Cadoizo",226:"Manteneur",227:"Airmure",228:"Malosse",229:"Démolosse",230:"Hypocéan",231:"Phanpy",232:"Donphan",233:"Porygon2",234:"Cerfrousse",235:"Queulorior",236:"Trompeur",237:"Tygnon",238:"Smoochum",239:"Élekid",240:"Magby",241:"Écrémeuh",242:"Bonhomia",243:"Raikou",244:"Entei",245:"Suicune",246:"Embrylex",247:"Ymphect",248:"Tyranocif",249:"Lugia",250:"Ho-Oh",251:"Celebi",
-252:"Arcko",253:"Massko",254:"Jungko",255:"Poussifeu",256:"Galifeu",257:"Braségali",258:"Gobou",259:"Flobio",260:"Laggron",261:"Zigzaton",262:"Mangriff",263:"Zigzaton",264:"Linéon",265:"Chenipotte",266:"Armulys",267:"Charmillon",268:"Blindalys",269:"Papinox",270:"Nénupiot",271:"Lombre",272:"Ludicolo",273:"Grainipiot",274:"Pifeuil",275:"Tengalice",276:"Nirondelle",277:"Swellow",278:"Goélise",279:"Peluiard",280:"Tarsal",281:"Kirlia",282:"Gardevoir",283:"Arakdo",284:"Maskadra",285:"Balignon",286:"Chapignon",287:"Parecool",288:"Vigoroth",289:"Empaxski",290:"Ningale",291:"Ninjask",292:"Munja",293:"Chuchmur",294:"Ramboum",295:"Boulédur",296:"Makuhita",297:"Hariyama",298:"Azurill",299:"Tarinor",300:"Skitty",301:"Doudouvet",302:"Ténéfix",303:"Mysdibule",304:"Galekid",305:"Galegon",306:"Galeking",307:"Méditikka",308:"Charmina",309:"Dynavolt",310:"Élecsprint",311:"Posipi",312:"Négapi",313:"Luciole",314:"Lumivole",315:"Rosélia",316:"Gloupti",317:"Gluttorn",318:"Carvanha",319:"Sharpedo",320:"Wailmer",321:"Wailord",322:"Chamallot",323:"Camérupt",324:"Chartor",325:"Spoink",326:"Groret",327:"Spinda",328:"Kraknoix",329:"Vibrava",330:"Flygon",331:"Cacnea",332:"Cacturne",333:"Tylton",334:"Altaria",335:"Zangoose",336:"Séviper",337:"Lunastrali",338:"Solaroc",339:"Barboach",340:"Barbicha",341:"Écrapince",342:"Crabarnak",343:"Balbuto",344:"Kaorine",345:"Lilia",346:"Cradopaud",347:"Anorith",348:"Armaldo",349:"Barpau",350:"Milobellus",351:"Morphéo",352:"Caméléos",353:"Polichombr",354:"Branchitobi",355:"Ossatueur",356:"Skelénox",357:"Tro-Pinus",358:"Kecleon",359:"Absol",360:"Bébécaille",361:"Stalgamin",362:"Blizzaroi",363:"Obalie",364:"Phogleur",365:"Mammochon",366:"Coquiperl",367:"Chassannapy",368:"Goréby",369:"Relicanth",370:"Lovdisc",371:"Draby",372:"Drackhaus",373:"Drattak",374:"Terhal",375:"Metang",376:"Métalosse",377:"Regirock",378:"Regice",379:"Registeel",380:"Latias",381:"Latios",382:"Kyogre",383:"Groudon",384:"Rayquaza",385:"Jirachi",386:"Deoxys",
-387:"Tortipouss",388:"Torféus",389:"Torterra",390:"Ouisticram",391:"Chimpenfeu",392:"Simiabraz",393:"Tiplouf",394:"Prinplouf",395:"Pingoleon",396:"Étourmi",397:"Étourvol",398:"Étouraptor",399:"Keunotor",400:"Castorno",401:"Crikzik",402:"Mélokrik",403:"Lixy",404:"Luxio",405:"Luxray",406:"Rozbouton",407:"Roserade",408:"Kranidos",409:"Rampharós",410:"Dinoclier",411:"Dodocase",412:"Cheniti",413:"Papilord",414:"Papilusion",415:"Apitrini",416:"Apireine",417:"Pachirisu",418:"Mustébouée",419:"Mustéflott",420:"Ceribou",421:"Ceriflor",422:"Sancoki",423:"Tritosor",424:"Capidextre",425:"Baudrive",426:"Aéromite",427:"Laporeille",428:"Lockpin",429:"Cornebre",430:"Corboss",431:"Chaglam",432:"Chafouine",433:"Tinnsel",434:"Moufouette",435:"Moufflair",436:"Symbios",437:"Brocanium",438:"Manzaï",439:"Mime Jr.",440:"Ptiravi",441:"Pijako",442:"Spiritomb",443:"Griknot",444:"Carmache",445:"Carchacrok",446:"Goinfrex",447:"Riolu",448:"Lucario",449:"Hippopotas",450:"Hippodocus",451:"Rapion",452:"Drascore",453:"Cradopaud",454:"Crapustule",455:"Vortente",456:"Écayon",457:"Luminéon",458:"Babimanta",459:"Blizzi",460:"Blizzaroi",461:"Dimoret",462:"Magnézone",463:"Excelangue",464:"Rhinastoc",465:"Tortiplante",466:"Élekable",467:"Maganon",468:"Togekiss",469:"Yanmega",470:"Phyllali",471:"Givrali",472:"Scorvol",473:"Mammochon",474:"Porygon-Z",475:"Gallame",476:"Tarinorme",477:"Oniglali",478:"Momartik",479:"Motisma",480:"Créhelf",481:"Créfollet",482:"Créfadet",483:"Dialga",484:"Palkia",485:"Heatran",486:"Regigigas",487:"Giratina",488:"Cresselia",489:"Phione",490:"Manaphy",491:"Darkrai",492:"Shaymin",493:"Arceus",
-494:"Victini",495:"Vipélierre",496:"Lianaja",497:"Majaspic",498:"Gruikui",499:"Grotichon",500:"Roitiflam",501:"Moustillon",502:"Dopifu",503:"Démanta",504:"Ratentif",505:"Foutrak",506:"Ponchiot",507:"Léotous",508:"Mustafer",509:"Chacripan",510:"Léopardus",511:"Feuillajou",512:"Toro-Herbe",513:"Flamajou",514:"Toro-Feu",515:"Flotajou",516:"Toro-Eau",517:"Munna",518:"Mushana",519:"Poichigeon",520:"Colombeau",521:"Déflaisan",522:"Zébibron",523:"Zéblitz",524:"Nodulithe",525:"Géolithe",526:"Mouscoto",527:"Moquokko",528:"Cythère",529:"Rototaupe",530:"Minotaupe",531:"Mélodelfe",532:"Bétibaf",533:"Baggaïd",534:"Forgeleron",535:"Tritonde",536:"Batracné",537:"Crapustule",538:"Furiouzor",539:"Judokrak",540:"Larveyette",541:"Couverdure",542:"Sepiatop",543:"Lançargot",544:"Carabing",545:"Manternel",546:"Doudouvet",547:"Concombaffe",548:"Pétilil",549:"Fragilady",550:"Bargantua",551:"Mascaïman",552:"Cocodrico",553:"Crocorible",554:"Darumarond",555:"Darumacho",556:"Maracachi",557:"Crabicoque",558:"Crustabri",559:"Baggiguane",560:"Scalproie",561:"Sigilyph",562:"Tutafeh",563:"Ruinophage",564:"Couvalong",565:"Archéodong",566:"Ptérarque",567:"Aéroptéryx",568:"Dimoret",569:"Bafflosion",570:"Zorua",571:"Zoroark",572:"Chinchidou",573:"Pashmilla",574:"Scrutella",575:"Mesmérella",576:"Gothitelle",577:"Nucléos",578:"Mélodelfe",579:"Réuniclus",580:"Couaneton",581:"Cygnabysse",582:"Vaninuit",583:"Sorbébé",584:"Blizzaroi",585:"Vivaldaim",586:"Axéflor",587:"Emolga",588:"Carabing",589:"Sédifère",590:"Trompignon",591:"Gaulet",592:"Viskuse",593:"Moyade",594:"Mamanbo",595:"Statitik",596:"Mygavolt",597:"Ferroseed",598:"Ferrothorne",599:"Tic",600:"Clic",601:"Cliticlic",602:"Anchwatt",603:"Lampion",604:"Fulgulong",605:"Lewsor",606:"Béheyem",607:"Funécire",608:"Lampignon",609:"Lugulabre",610:"Coupenotte",611:"Incisache",612:"Fraxure",613:"Polarhume",614:"Ursimaki",615:"Cryodos",616:"Escargaume",617:"Limaspeed",618:"Limonde",619:"Kung-Fu Nain",620:"Mienfou",621:"Drakdecombat",622:"Gringolem",623:"Golgolem",624:"Coupvent",625:"Exécuteur",626:"Frison",627:"Furaiglon",628:"Gueriaigle",629:"Vostourno",630:"Vaututrice",631:"Aflamanoir",632:"Denticrisse",633:"Solochi",634:"Diamat",635:"Hydragon",636:"Pyronille",637:"Pyrax",638:"Cobaltium",639:"Terrakium",640:"Viridium",641:"Boréas",642:"Fulguris",643:"Reshiram",644:"Zekrom",645:"Démétéros",646:"Kyurem",647:"Keldeo",648:"Meloetta",649:"Genesect",
-650:"Marisson",651:"Ourikong",652:"Blindépique",653:"Feunnec",654:"Roussil",655:"Goupelin",656:"Grenousse",657:"Croâporal",658:"Amphinobi",659:"Sapereau",660:"Excavarenne",661:"Passerouge",662:"Phénifeu",663:"Brubrûlon",664:"Lépidonille",665:"Chrysanille",666:"Prismillon",667:"Hélionceau",668:"Némélios",669:"Flabébé",670:"Floette",671:"Florges",672:"Cabriolaine",673:"Chevroum",674:"Pandespiègle",675:"Pandarbare",676:"Couafarel",677:"Psystigri",678:"Méwthree",679:"Monorpale",680:"Duepiké",681:"Trancherot",682:"Sucroquin",683:"Sérénade",684:"Swirlix",685:"Slurpuff",686:"Sepiatop",687:"Sépiatroce",688:"Opermine",689:"Crabarnak",690:"Venalgue",691:"Kravarech",692:"Flingouste",693:"Gamblast",694:"Heliodore",695:"Heliolisk",696:"Mâchouard",697:"Tétanivore",698:"Amagara",699:"Dragmara",700:"Sylveon",701:"Brutalibré",702:"Dedenne",703:"Carbink",704:"Mucuscule",705:"Colimucus",706:"Dracolosse",707:"Trousselin",708:"Brocélôme",709:"Desséliande",710:"Pitrouille",711:"Banshitrouye",712:"Grelaçon",713:"Séracrawl",714:"Sonistrelle",715:"Bruyvern",716:"Xerneas",717:"Yveltal",718:"Zygarde",719:"Diancie",720:"Hoopa",721:"Volcanion"
-};
-
-const GEN_RANGES = [[1,151],[152,251],[252,386],[387,493],[494,649],[650,721]];
-const SPRITE_URL = id => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
-
-let caught = {};
-let currentFilter = 'all';
-
-function loadData() {
-  try { caught = JSON.parse(localStorage.getItem('pokedex_fr_caught') || '{}'); } catch(e) { caught = {}; }
+const FR_NAMES = {1:"Bulbizarre",2:"Herbizarre",3:"Florizarre",4:"Salamèche",5:"Reptincel",6:"Dracaufeu",7:"Carapuce",8:"Carabaffe",9:"Tortank",10:"Chenipan",11:"Chrysacier",12:"Papilusion",13:"Aspicot",14:"Coconfort",15:"Dardargnan",16:"Roucool",17:"Roucoups",18:"Roucarnage",19:"Rattata",20:"Rattatac",21:"Piafabec",22:"Rapasdepic",23:"Abo",24:"Arbok",25:"Pikachu",26:"Raichu",27:"Sabelette",28:"Sablaireau",29:"Nidoran♀",30:"Nidorina",31:"Nidoqueen",32:"Nidoran♂",33:"Nidorino",34:"Nidoking",35:"Mélofée",36:"Méloféli",37:"Goupix",38:"Feunard",39:"Rondoudou",40:"Grodoudou",41:"Nosferapti",42:"Nosferalto",43:"Mystherbe",44:"Ortide",45:"Rafflesia",46:"Paras",47:"Parasect",48:"Mimitoss",49:"Aéromite",50:"Taupiqueur",51:"Triopikeur",52:"Miaouss",53:"Persian",54:"Psykokwak",55:"Akwakwak",56:"Férosinge",57:"Colossinge",58:"Caninos",59:"Arcanin",60:"Têtarte",61:"Tarpaud",62:"Tartard",63:"Abra",64:"Kadabra",65:"Alakazam",66:"Machoc",67:"Machopeur",68:"Mackogneur",69:"Chétiflor",70:"Boustiflor",71:"Empiflor",72:"Tentacool",73:"Tentacruel",74:"Racaillou",75:"Gravalanch",76:"Grolem",77:"Ponyta",78:"Galopa",79:"Ramoloss",80:"Flagadoss",81:"Magnéti",82:"Magnéton",83:"Canarticho",84:"Doduo",85:"Dodrio",86:"Otaria",87:"Lamantine",88:"Tadmorv",89:"Grotadmorv",90:"Kokiyas",91:"Crustabri",92:"Fantominus",93:"Spectrum",94:"Ectoplasma",95:"Onix",96:"Soporifik",97:"Hypnomade",98:"Krabby",99:"Krabboss",100:"Voltorbe",101:"Électrode",102:"Noeunoeuf",103:"Noadkoko",104:"Osselait",105:"Ossatueur",106:"Kicklee",107:"Tygnon",108:"Excelangue",109:"Smogogo",110:"Smogodard",111:"Rhinocorne",112:"Rhinoféros",113:"Leveinard",114:"Saquedeneu",115:"Kangourex",116:"Hypotrempe",117:"Hypocéan",118:"Poissirène",119:"Poissoroy",120:"Stari",121:"Staross",122:"M. Mime",123:"Insécateur",124:"Lippoutou",125:"Électabuzz",126:"Magmar",127:"Scarabrute",128:"Tauros",129:"Magicarpe",130:"Léviator",131:"Lokhlass",132:"Métamorph",133:"Évoli",134:"Aquali",135:"Voltali",136:"Pyroli",137:"Porygon",138:"Amonita",139:"Amonistar",140:"Kabuto",141:"Kabutops",142:"Ptéra",143:"Ronflex",144:"Artikodin",145:"Électhor",146:"Sulfura",147:"Minidraco",148:"Draco",149:"Dracolosse",150:"Mewtwo",151:"Mew",152:"Germignon",153:"Macronium",154:"Méganium",155:"Héricendre",156:"Feurisson",157:"Typhlosion",158:"Kaiminus",159:"Crocrodil",160:"Aligatueur",161:"Fouinette",162:"Fouinar",163:"Hoothoot",164:"Noarfang",165:"Coxy",166:"Coxyclaque",167:"Arachno",168:"Migalos",169:"Nostenfer",170:"Loupio",171:"Lanturn",172:"Pichu",173:"Mélo",174:"Toudoudou",175:"Togepi",176:"Togetic",177:"Natu",178:"Xatu",179:"Wattouat",180:"Lainergie",181:"Pharamp",182:"Joliflor",183:"Marill",184:"Azumarill",185:"Simularbre",186:"Tarpaud",187:"Granivol",188:"Floravol",189:"Cotovol",190:"Capumain",191:"Tournegrin",192:"Heliatronc",193:"Yanma",194:"Axoloto",195:"Maraiste",196:"Mentali",197:"Noctali",198:"Cornèbre",199:"Roigada",200:"Feuforêve",201:"Zarbi",202:"Qulbutoké",203:"Girafarig",204:"Pomdepik",205:"Foretress",206:"Insolourdo",207:"Scorplane",208:"Steelix",209:"Snubbull",210:"Granbull",211:"Qwilfish",212:"Cizayox",213:"Caratroc",214:"Scarhino",215:"Farfuret",216:"Teddiursa",217:"Ursaring",218:"Limagma",219:"Magcargot",220:"Marcacrin",221:"Cochignon",222:"Corayon",223:"Rémora",224:"Octillery",225:"Cadoizo",226:"Manteneur",227:"Airmure",228:"Malosse",229:"Démolosse",230:"Hypocéan",231:"Phanpy",232:"Donphan",233:"Porygon2",234:"Cerfrousse",235:"Queulorior",236:"Trompeur",237:"Tygnon",238:"Smoochum",239:"Élekid",240:"Magby",241:"Écrémeuh",242:"Bonhomia",243:"Raikou",244:"Entei",245:"Suicune",246:"Embrylex",247:"Ymphect",248:"Tyranocif",249:"Lugia",250:"Ho-Oh",251:"Celebi",252:"Arcko",253:"Massko",254:"Jungko",255:"Poussifeu",256:"Galifeu",257:"Braségali",258:"Gobou",259:"Flobio",260:"Laggron",261:"Zigzaton",262:"Mangriff",263:"Zigzaton",264:"Linéon",265:"Chenipotte",266:"Armulys",267:"Charmillon",268:"Blindalys",269:"Papinox",270:"Nénupiot",271:"Lombre",272:"Ludicolo",273:"Grainipiot",274:"Pifeuil",275:"Tengalice",276:"Nirondelle",277:"Swellow",278:"Goélise",279:"Peluiard",280:"Tarsal",281:"Kirlia",282:"Gardevoir",283:"Arakdo",284:"Maskadra",285:"Balignon",286:"Chapignon",287:"Parecool",288:"Vigoroth",289:"Empaxski",290:"Ningale",291:"Ninjask",292:"Munja",293:"Chuchmur",294:"Ramboum",295:"Boulédur",296:"Makuhita",297:"Hariyama",298:"Azurill",299:"Tarinor",300:"Skitty",301:"Doudouvet",302:"Ténéfix",303:"Mysdibule",304:"Galekid",305:"Galegon",306:"Galeking",307:"Méditikka",308:"Charmina",309:"Dynavolt",310:"Élecsprint",311:"Posipi",312:"Négapi",313:"Luciole",314:"Lumivole",315:"Rosélia",316:"Gloupti",317:"Gluttorn",318:"Carvanha",319:"Sharpedo",320:"Wailmer",321:"Wailord",322:"Chamallot",323:"Camérupt",324:"Chartor",325:"Spoink",326:"Groret",327:"Spinda",328:"Kraknoix",329:"Vibrava",330:"Flygon",331:"Cacnea",332:"Cacturne",333:"Tylton",334:"Altaria",335:"Zangoose",336:"Séviper",337:"Lunastrali",338:"Solaroc",339:"Barboach",340:"Barbicha",341:"Écrapince",342:"Crabarnak",343:"Balbuto",344:"Kaorine",345:"Lilia",346:"Cradopaud",347:"Anorith",348:"Armaldo",349:"Barpau",350:"Milobellus",351:"Morphéo",352:"Caméléos",353:"Polichombr",354:"Branchitobi",355:"Ossatueur",356:"Skelénox",357:"Tropius",358:"Kecleon",359:"Absol",360:"Bébécaille",361:"Stalgamin",362:"Blizzaroi",363:"Obalie",364:"Phogleur",365:"Mammochon",366:"Coquiperl",367:"Chassannapy",368:"Goréby",369:"Relicanth",370:"Lovdisc",371:"Draby",372:"Drackhaus",373:"Drattak",374:"Terhal",375:"Metang",376:"Métalosse",377:"Regirock",378:"Regice",379:"Registeel",380:"Latias",381:"Latios",382:"Kyogre",383:"Groudon",384:"Rayquaza",385:"Jirachi",386:"Deoxys",387:"Tortipouss",388:"Torféus",389:"Torterra",390:"Ouisticram",391:"Chimpenfeu",392:"Simiabraz",393:"Tiplouf",394:"Prinplouf",395:"Pingoleon",396:"Étourmi",397:"Étourvol",398:"Étouraptor",399:"Keunotor",400:"Castorno",401:"Crikzik",402:"Mélokrik",403:"Lixy",404:"Luxio",405:"Luxray",406:"Rozbouton",407:"Roserade",408:"Kranidos",409:"Rampharós",410:"Dinoclier",411:"Dodocase",412:"Cheniti",413:"Papilord",414:"Papilusion",415:"Apitrini",416:"Apireine",417:"Pachirisu",418:"Mustébouée",419:"Mustéflott",420:"Ceribou",421:"Ceriflor",422:"Sancoki",423:"Tritosor",424:"Capidextre",425:"Baudrive",426:"Aéromite",427:"Laporeille",428:"Lockpin",429:"Cornebre",430:"Corboss",431:"Chaglam",432:"Chafouine",433:"Tinnsel",434:"Moufouette",435:"Moufflair",436:"Symbios",437:"Brocanium",438:"Manzaï",439:"Mime Jr.",440:"Ptiravi",441:"Pijako",442:"Spiritomb",443:"Griknot",444:"Carmache",445:"Carchacrok",446:"Goinfrex",447:"Riolu",448:"Lucario",449:"Hippopotas",450:"Hippodocus",451:"Rapion",452:"Drascore",453:"Cradopaud",454:"Crapustule",455:"Vortente",456:"Écayon",457:"Luminéon",458:"Babimanta",459:"Blizzi",460:"Blizzaroi",461:"Dimoret",462:"Magnézone",463:"Excelangue",464:"Rhinastoc",465:"Tortiplante",466:"Élekable",467:"Maganon",468:"Togekiss",469:"Yanmega",470:"Phyllali",471:"Givrali",472:"Scorvol",473:"Mammochon",474:"Porygon-Z",475:"Gallame",476:"Tarinorme",477:"Oniglali",478:"Momartik",479:"Motisma",480:"Créhelf",481:"Créfollet",482:"Créfadet",483:"Dialga",484:"Palkia",485:"Heatran",486:"Regigigas",487:"Giratina",488:"Cresselia",489:"Phione",490:"Manaphy",491:"Darkrai",492:"Shaymin",493:"Arceus",494:"Victini",495:"Vipélierre",496:"Lianaja",497:"Majaspic",498:"Gruikui",499:"Grotichon",500:"Roitiflam",501:"Moustillon",502:"Dopifu",503:"Démanta",504:"Ratentif",505:"Foutrak",506:"Ponchiot",507:"Léotous",508:"Mustafer",509:"Chacripan",510:"Léopardus",511:"Feuillajou",512:"Toro-Herbe",513:"Flamajou",514:"Toro-Feu",515:"Flotajou",516:"Toro-Eau",517:"Munna",518:"Mushana",519:"Poichigeon",520:"Colombeau",521:"Déflaisan",522:"Zébibron",523:"Zéblitz",524:"Nodulithe",525:"Géolithe",526:"Mouscoto",527:"Moquokko",528:"Cythère",529:"Rototaupe",530:"Minotaupe",531:"Mélodelfe",532:"Bétibaf",533:"Baggaïd",534:"Forgeleron",535:"Tritonde",536:"Batracné",537:"Crapustule",538:"Furiouzor",539:"Judokrak",540:"Larveyette",541:"Couverdure",542:"Sepiatop",543:"Lançargot",544:"Carabing",545:"Manternel",546:"Doudouvet",547:"Concombaffe",548:"Pétilil",549:"Fragilady",550:"Bargantua",551:"Mascaïman",552:"Cocodrico",553:"Crocorible",554:"Darumarond",555:"Darumacho",556:"Maracachi",557:"Crabicoque",558:"Crustabri",559:"Baggiguane",560:"Scalproie",561:"Sigilyph",562:"Tutafeh",563:"Ruinophage",564:"Couvalong",565:"Archéodong",566:"Ptérarque",567:"Aéroptéryx",568:"Dimoret",569:"Bafflosion",570:"Zorua",571:"Zoroark",572:"Chinchidou",573:"Pashmilla",574:"Scrutella",575:"Mesmérella",576:"Gothitelle",577:"Nucléos",578:"Mélodelfe",579:"Réuniclus",580:"Couaneton",581:"Cygnabysse",582:"Vaninuit",583:"Sorbébé",584:"Blizzaroi",585:"Vivaldaim",586:"Axéflor",587:"Emolga",588:"Carabing",589:"Sédifère",590:"Trompignon",591:"Gaulet",592:"Viskuse",593:"Moyade",594:"Mamanbo",595:"Statitik",596:"Mygavolt",597:"Ferroseed",598:"Ferrothorne",599:"Tic",600:"Clic",601:"Cliticlic",602:"Anchwatt",603:"Lampion",604:"Fulgulong",605:"Lewsor",606:"Béheyem",607:"Funécire",608:"Lampignon",609:"Lugulabre",610:"Coupenotte",611:"Incisache",612:"Fraxure",613:"Polarhume",614:"Ursimaki",615:"Cryodos",616:"Escargaume",617:"Limaspeed",618:"Limonde",619:"Kung-Fu Nain",620:"Mienfou",621:"Drakdecombat",622:"Gringolem",623:"Golgolem",624:"Coupvent",625:"Exécuteur",626:"Frison",627:"Furaiglon",628:"Gueriaigle",629:"Vostourno",630:"Vaututrice",631:"Aflamanoir",632:"Denticrisse",633:"Solochi",634:"Diamat",635:"Hydragon",636:"Pyronille",637:"Pyrax",638:"Cobaltium",639:"Terrakium",640:"Viridium",641:"Boréas",642:"Fulguris",643:"Reshiram",644:"Zekrom",645:"Démétéros",646:"Kyurem",647:"Keldeo",648:"Meloetta",649:"Genesect",650:"Marisson",651:"Ourikong",652:"Blindépique",653:"Feunnec",654:"Roussil",655:"Goupelin",656:"Grenousse",657:"Croâporal",658:"Amphinobi",659:"Sapereau",660:"Excavarenne",661:"Passerouge",662:"Phénifeu",663:"Brubrûlon",664:"Lépidonille",665:"Chrysanille",666:"Prismillon",667:"Hélionceau",668:"Némélios",669:"Flabébé",670:"Floette",671:"Florges",672:"Cabriolaine",673:"Chevroum",674:"Pandespiègle",675:"Pandarbare",676:"Couafarel",677:"Psystigri",678:"Méwthree",679:"Monorpale",680:"Duepiké",681:"Trancherot",682:"Sucroquin",683:"Sérénade",684:"Swirlix",685:"Slurpuff",686:"Sepiatop",687:"Sépiatroce",688:"Opermine",689:"Crabarnak",690:"Venalgue",691:"Kravarech",692:"Flingouste",693:"Gamblast",694:"Heliodore",695:"Heliolisk",696:"Mâchouard",697:"Tétanivore",698:"Amagara",699:"Dragmara",700:"Sylveon",701:"Brutalibré",702:"Dedenne",703:"Carbink",704:"Mucuscule",705:"Colimucus",706:"Dracolosse",707:"Trousselin",708:"Brocélôme",709:"Desséliande",710:"Pitrouille",711:"Banshitrouye",712:"Grelaçon",713:"Séracrawl",714:"Sonistrelle",715:"Bruyvern",716:"Xerneas",717:"Yveltal",718:"Zygarde",719:"Diancie",720:"Hoopa",721:"Volcanion"};
+const GEN_RANGES=[[1,151],[152,251],[252,386],[387,493],[494,649],[650,721]];
+const SPRITE=id=>`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+let caught={};
+let currentFilter='all';
+function loadData(){try{caught=JSON.parse(localStorage.getItem('pokedex_fr_caught')||'{}');}catch(e){caught={};}}
+function saveData(){try{localStorage.setItem('pokedex_fr_caught',JSON.stringify(caught));}catch(e){}}
+function updateStats(){
+  const n=Object.values(caught).filter(Boolean).length;
+  const pct=Math.round(n/721*100);
+  document.getElementById('caught-count').textContent=n;
+  document.getElementById('pct').textContent=pct;
+  document.getElementById('progress-fill').style.width=pct+'%';
 }
-function saveData() {
-  try { localStorage.setItem('pokedex_fr_caught', JSON.stringify(caught)); } catch(e) {}
-}
-function updateStats() {
-  const total = 721;
-  const n = Object.values(caught).filter(Boolean).length;
-  const pct = Math.round(n / total * 100);
-  document.getElementById('caught-count').textContent = n;
-  document.getElementById('total-count').textContent = total;
-  document.getElementById('pct').textContent = pct;
-  document.getElementById('progress-fill').style.width = pct + '%';
-}
-function setFilter(f, btn) {
-  currentFilter = f;
-  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+function setFilter(f,btn){
+  currentFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   renderGrid();
 }
-function resetAll() {
-  if (confirm('Réinitialiser toute la progression ?')) {
-    caught = {};
-    saveData();
-    updateStats();
-    renderGrid();
-  }
+function resetAll(){if(confirm('Réinitialiser toute la progression ?')){caught={};saveData();updateStats();renderGrid();}}
+function toggle(id){
+  caught[id]=!caught[id];
+  saveData();updateStats();
+  const card=document.querySelector(`[data-id="${id}"]`);
+  if(card){card.classList.toggle('caught',!!caught[id]);card.querySelector('.check').style.display=caught[id]?'block':'none';}
 }
-function toggle(id) {
-  caught[id] = !caught[id];
-  saveData();
-  updateStats();
-  const card = document.querySelector(`[data-id="${id}"]`);
-  if (card) card.classList.toggle('caught', !!caught[id]);
-  if (card) card.querySelector('.check').style.display = caught[id] ? 'block' : 'none';
+function openExport(){
+  const ids=Object.entries(caught).filter(([k,v])=>v).map(([k])=>parseInt(k)).sort((a,b)=>a-b);
+  const data={v:1,caught:ids,date:new Date().toLocaleDateString('fr-FR')};
+  document.getElementById('export-text').value=JSON.stringify(data);
+  document.getElementById('export-modal').classList.add('open');
 }
-function renderGrid() {
-  const q = document.getElementById('search').value.toLowerCase().trim();
-  const gen = parseInt(document.getElementById('gen-select').value);
-  const grid = document.getElementById('grid');
-  grid.innerHTML = '';
-  let count = 0;
-  for (let id = 1; id <= 721; id++) {
-    const name = FR_NAMES[id] || `#${id}`;
-    if (q && !name.toLowerCase().includes(q) && !String(id).includes(q)) continue;
-    if (gen > 0) {
-      const [lo, hi] = GEN_RANGES[gen-1];
-      if (id < lo || id > hi) continue;
-    }
-    const isCaught = !!caught[id];
-    if (currentFilter === 'caught' && !isCaught) continue;
-    if (currentFilter === 'missing' && isCaught) continue;
+function copyExport(){
+  const ta=document.getElementById('export-text');
+  ta.select();
+  document.execCommand('copy');
+  alert('Code copié ! Colle-le dans Claude.');
+}
+function openImport(){document.getElementById('import-modal').classList.add('open');}
+function doImport(){
+  try{
+    const raw=document.getElementById('import-text').value.trim();
+    const data=JSON.parse(raw);
+    if(!data.caught)throw new Error();
+    caught={};
+    data.caught.forEach(id=>{caught[id]=true;});
+    saveData();updateStats();renderGrid();
+    closeModals();
+    alert('Progression importée : '+data.caught.length+' Pokémon capturés !');
+  }catch(e){alert('Code invalide, vérifie le texte collé.');}
+}
+function closeModals(){document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('open'));}
+function renderGrid(){
+  const q=document.getElementById('search').value.toLowerCase().trim();
+  const gen=parseInt(document.getElementById('gen-select').value);
+  const grid=document.getElementById('grid');
+  grid.innerHTML='';
+  let count=0;
+  for(let id=1;id<=721;id++){
+    const name=FR_NAMES[id]||('#'+id);
+    if(q&&!name.toLowerCase().includes(q)&&!String(id).includes(q))continue;
+    if(gen>0){const[lo,hi]=GEN_RANGES[gen-1];if(id<lo||id>hi)continue;}
+    const isCaught=!!caught[id];
+    if(currentFilter==='caught'&&!isCaught)continue;
+    if(currentFilter==='missing'&&isCaught)continue;
     count++;
-    const card = document.createElement('div');
-    card.className = 'poke-card' + (isCaught ? ' caught' : '');
-    card.dataset.id = id;
-    card.onclick = () => toggle(id);
-    card.innerHTML = `
-      <div class="check" style="display:${isCaught?'block':'none'}">✓</div>
-      <div class="poke-num">#${String(id).padStart(3,'0')}</div>
-      <img src="${SPRITE_URL(id)}" alt="${name}" loading="lazy" onerror="this.style.display='none'">
-      <div class="poke-name">${name}</div>`;
+    const card=document.createElement('div');
+    card.className='poke-card'+(isCaught?' caught':'');
+    card.dataset.id=id;
+    card.onclick=()=>toggle(id);
+    card.innerHTML=`<div class="check" style="display:${isCaught?'block':'none'}">✓</div><div class="poke-num">#${String(id).padStart(3,'0')}</div><img src="${SPRITE(id)}" alt="${name}" loading="lazy" onerror="this.style.display='none'"><div class="poke-name">${name}</div>`;
     grid.appendChild(card);
   }
-  if (count === 0) {
-    grid.innerHTML = '<div class="empty">Aucun Pokémon trouvé</div>';
-  }
+  if(count===0)grid.innerHTML='<div class="empty">Aucun Pokémon trouvé</div>';
 }
-loadData();
-updateStats();
-renderGrid();
+loadData();updateStats();renderGrid();
 </script>
